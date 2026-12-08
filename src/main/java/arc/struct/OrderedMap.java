@@ -120,7 +120,7 @@ public class OrderedMap<K, V> extends ObjectMap<K, V>{
      * @return true if {@code before} was removed and {@code after} was added, false otherwise
      */
     public boolean alter(K before, K after){
-        if(containsKey(after)) return false;
+        if(after == null || containsKey(after)) return false;
         int index = keys.indexOf(before, false);
         if(index == -1) return false;
         int i = locateKey(before);
@@ -142,7 +142,7 @@ public class OrderedMap<K, V> extends ObjectMap<K, V>{
      * @return true if {@code after} successfully replaced the key at {@code index}, false otherwise
      */
     public boolean alterIndex(int index, K after){
-        if(index < 0 || index >= size || containsKey(after)) return false;
+        if(index < 0 || index >= size || after == null || containsKey(after)) return false;
         int i = locateKey(keys.get(index));
         V value = valueTable[i];
         super.removeAt(i);
@@ -153,8 +153,8 @@ public class OrderedMap<K, V> extends ObjectMap<K, V>{
 
     @Override
     public void clear(int maximumCapacity){
-        keys.clear();
         super.clear(maximumCapacity);
+        keys.clear();
     }
 
     @Override

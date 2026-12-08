@@ -1283,7 +1283,8 @@ public class Json{
                 if(JsonSerializable.class.isAssignableFrom(type) || AllowSerialization.class.isAssignableFrom(type) ||
                    type == String.class || Reflect.isWrapper(type) ||
                    className.startsWith("java.util.") &&
-                   (Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type))){
+                   (Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type)) ||
+                   className.startsWith("arc.struct.") && inheritType(defaultInheritSerializers, type) != null){
                     return type;
                 }
                 throw new SerializationException("Class must implement JsonSerializable or AllowSerialization: " + className);
@@ -1671,7 +1672,8 @@ public class Json{
             public Enum read(Json json, JsonValue jsonData, Class type, Class elementType, Class keyType){
                 if(jsonData.isObject()) jsonData = jsonData.get("value");
                 String string = jsonData.asString();
-                Enum found = Structs.find((Enum[])type.getEnumConstants(), e -> string.equals(json.convertToString(e)));
+                Class enumType = type.getEnumConstants() == null ? type.getSuperclass() : type;
+                Enum found = Structs.find((Enum[])enumType.getEnumConstants(), e -> string.equals(json.convertToString(e)));
                 if(found != null) return found;
                 throw new SerializationException("unknown enum field '" + string + "' for type: " + type.getName());
             }

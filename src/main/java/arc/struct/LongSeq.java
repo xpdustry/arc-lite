@@ -107,11 +107,23 @@ public class LongSeq extends BaseSeq<LongSeq.LongSeqIterator, LongSeq> implement
     public LongSeq removeAll(LongBoolf pred){
         beforeModify();
         long[] items = this.items;
-        int kept = 0;
-        for(int i = 0; i < size; i++){
-            if(!pred.get(items[i])) items[kept++] = items[i];
+        if(!ordered){
+            for(int i = 0; i < size; ++i){
+                if(pred.get(items[i])) removeIndex(i--);
+            }
+            return this;
         }
-        size = kept;
+
+        int kept = 0, i = 0;
+        try{
+            for(int n = size; i < n; i++){
+                long item = items[i];
+                if(!pred.get(item)) items[kept++] = item;
+            }
+        }finally{
+            copyItems(i, kept, size - i);
+            truncate(kept + size - i);
+        }
         return this;
     }
 

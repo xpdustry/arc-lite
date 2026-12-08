@@ -160,6 +160,7 @@ public class ObjectMap<K, V> extends HashTable<ObjectMap.Entries<K, V>, ObjectMa
 
     /** Returns the value for the key, or puts and returns a new one from the supplier if the key is not in the map. */
     public V get(K key, Prov<V> supplier){
+        if(key == null) throw new IllegalArgumentException("key cannot be null.");
         V val = get(key);
         if(val == null) put(key, val = supplier.get());
         return val;

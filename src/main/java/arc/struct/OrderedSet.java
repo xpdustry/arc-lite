@@ -139,8 +139,8 @@ public class OrderedSet<T> extends ObjectSet<T>{
 
     @Override
     public void clear(int maximumCapacity){
-        items.clear();
         super.clear(maximumCapacity);
+        items.clear();
     }
 
     @Override

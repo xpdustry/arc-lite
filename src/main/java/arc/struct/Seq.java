@@ -637,17 +637,16 @@ public class Seq<T> extends BaseSeq<Seq.SeqIterator<T>, Seq<T>> implements Itera
             return this;
         }
 
-        int newIdx = -1;
-        int size = this.size;
-        for(int i = 0; i < size; ++i){
-            if(!pred.get(items[i]) && ++newIdx != i){
-                items[newIdx] = items[i];
+        int kept = 0, i = 0;
+        try{
+            for(int n = size; i < n; i++){
+                T item = items[i];
+                if(!pred.get(item)) items[kept++] = item;
             }
+        }finally{
+            copyItems(i, kept, size - i);
+            truncate(kept + size - i);
         }
-        for(int i = ++newIdx; i < size; ++i){
-            items[i] = null;
-        }
-        this.size = newIdx;
         return this;
     }
 

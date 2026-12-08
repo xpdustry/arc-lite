@@ -158,7 +158,7 @@ public class Client extends Connection implements EndPoint{
                     this.udp = new UdpConnection(serialization, tcp.readBuffer.capacity(), tcp.readBuffer.isDirect());
                 }
 
-                tcpRegistered = false;
+                tcpRegistered = udpRegistered = false;
                 selector.wakeup();
                 endTime = Time.nanos() + Time.millisToNanos(timeout);
                 tcp.connect(selector, new InetSocketAddress(host, tcpPort), timeout);
