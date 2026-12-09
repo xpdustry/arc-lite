@@ -8,98 +8,131 @@ import java.util.concurrent.atomic.*;
  * Why? ... Because it's funny having an overkill thing XD.
  */
 public class TaskQueue{
-    // Not final for testing
-    protected static /*final*/ int CHUNK = 1024;
+    private static final long growing = Long.MIN_VALUE;
 
-    protected static class Chunk{
-        final AtomicInteger claim = new AtomicInteger();
-        final AtomicReference<Chunk> next = new AtomicReference<>();
-        final AtomicReferenceArray<Runnable> slots = new AtomicReferenceArray<>(CHUNK);
-    }
-
-    protected final AtomicReference<Chunk> producer;
-    protected Chunk consumer;
-    protected int index;
-    protected final AtomicInteger size = new AtomicInteger();
-    protected final AtomicBoolean draining = new AtomicBoolean();
-    protected volatile Thread drainer;
+    private final AtomicLong producerIndex = new AtomicLong(),
+                             producerLimit = new AtomicLong(),
+                             consumerIndex = new AtomicLong(),
+                             clearBefore = new AtomicLong();
+    private final AtomicBoolean running = new AtomicBoolean();
+    /** Changed only while the producer index is negative, published when it becomes positive again. */
+    private AtomicReferenceArray<Object> producerBuffer;
+    private AtomicReferenceArray<Object> consumerBuffer;
+    /**
+     * Whether {@link #run()} stops or waits when a slot is in mid-writing.
+     * The remaining tasks are then processed the next call.
+     */
+    public volatile boolean relaxed;
 
     public TaskQueue(){
-        Chunk first = new Chunk();
-        producer = new AtomicReference<>(first);
-        consumer = first;
+        this(16);
+    }
+
+    public TaskQueue(int capacity){
+        capacity = capacity <= 2 ? 2 : Integer.highestOneBit(capacity - 1) << 1;
+        producerBuffer = consumerBuffer = new AtomicReferenceArray<>(capacity);
+        producerLimit.set(capacity - 1);
     }
 
     public void post(Runnable task){
         if(task == null) throw new IllegalArgumentException("task cannot be null.");
         for(;;){
-            Chunk chunk = producer.get();
-            int offset = chunk.claim.getAndIncrement();
-            if(offset < CHUNK){
-                // Counted before publish, so size stays >= 0
-                size.incrementAndGet();
-                chunk.slots.set(offset, task);
+            long limit = producerLimit.get(), index = producerIndex.get();
+            if(index < 0) continue; // Another producer is growing the array
+            AtomicReferenceArray<Object> buffer = producerBuffer;
+
+            if(index < limit){
+                if(producerIndex.compareAndSet(index, index + 1)){
+                    buffer.lazySet(offset(index, buffer), task);
+                    return;
+                }
+                continue;
+            }
+
+            long free = consumerIndex.get() + buffer.length() - 1;
+            if(free > index){
+                // Slots freed by the consumer
+                producerLimit.compareAndSet(limit, free);
+            }else if(producerIndex.compareAndSet(index, index | growing)){
+                grow(buffer, index, task);
                 return;
             }
-
-            // Chunk full: link/advance, then retry
-            Chunk next = chunk.next.get();
-            if(next == null){
-                Chunk created = new Chunk();
-                next = chunk.next.compareAndSet(null, created) ? created : chunk.next.get();
-            }
-            producer.compareAndSet(chunk, next);
         }
     }
 
-    private Runnable poll(){
-        Chunk chunk = consumer;
-        if(index == CHUNK){
-            Chunk next = chunk.next.get();
-            if(next == null) return null;
-            consumer = chunk = next;
-            index = 0;
-        }
-
-        Runnable task = chunk.slots.get(index);
-        if(task == null) return null; // Reserved but not yet written, or producer died before adding the task
-        chunk.slots.lazySet(index, null);
-        index++;
-        return task;
-    }
-
+    /** Runs the tasks posted before this call. Does nothing if another thread is running them. */
     public void run(){
-        if(!draining.compareAndSet(false, true)) return;
-        drainer = Thread.currentThread();
+        if(!running.compareAndSet(false, true)) return;
         try{
-            for(int n = size.get(); n > 0; n--){
-                Runnable task = poll();
-                if(task == null) break;
-                size.decrementAndGet();
-                task.run();
+            for(int n = size(); n > 0; n--){
+                boolean cleared = consumerIndex.get() < clearBefore.get();
+                Runnable task;
+                while((task = poll()) == null){ // Slot in mid-writing
+                    if(relaxed) return;
+                    Thread.yield();
+                }
+                if(!cleared) task.run();
             }
         }finally{
-            drainer = null;
-            draining.set(false);
+            running.set(false);
         }
+    }
+
+    protected void grow(AtomicReferenceArray<Object> old, long index, Runnable task){
+        AtomicReferenceArray<Object> buffer;
+        try{
+            buffer = new AtomicReferenceArray<>(old.length() << 1);
+        }catch(Throwable e){
+            producerIndex.set(index); // Lets the other producers continue
+            //TODO: throw oom?
+            throw e;
+        }
+        buffer.lazySet(offset(index, buffer), task);
+        producerBuffer = buffer;
+        producerLimit.set(index + buffer.length() - 1);
+        producerIndex.set(index + 1); // Publishes the new array to the other producers
+        old.lazySet(offset(index, old), buffer); // Then to the consumer
+    }
+
+    protected int offset(long index, AtomicReferenceArray<Object> buffer){
+        return (int)index & (buffer.length() - 1);
+    }
+
+    public boolean running() {
+        return running.get();
     }
 
     public int size(){
-        return size.get();
+        long consumed = consumerIndex.get();
+        return (int)((producerIndex.get() & ~growing) - consumed);
     }
 
-    /** Removes all the tasks. Does nothing if the tasks are being run by another thread. */
+    /** Removes all the tasks posted before this call. */
     public void clear(){
-        // Fast path
-        if(drainer == Thread.currentThread()){
-            while(poll() != null) size.decrementAndGet();
-            return;
-        }
-        if(!draining.compareAndSet(false, true)) return;
+        long before = producerIndex.get() & ~growing;
+        clearBefore.accumulateAndGet(before, Math::max);
+        if(!running.compareAndSet(false, true)) return;
         try{
-            while(poll() != null) size.decrementAndGet();
+            while(consumerIndex.get() < before && poll() != null);
         }finally{
-            draining.set(false);
+            running.set(false);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Runnable poll(){
+        AtomicReferenceArray<Object> buffer = consumerBuffer;
+        long index = consumerIndex.get();
+        Object task = buffer.get(offset(index, buffer));
+        if(task == null) return null; // Empty, or the next task is not written yet
+
+        if(task.getClass() == AtomicReferenceArray.class){ // The array grew
+            consumerBuffer = buffer = (AtomicReferenceArray<Object>)task;
+            task = buffer.get(offset(index, buffer)); // Written in middle growing
+        }
+
+        buffer.lazySet(offset(index, buffer), null);
+        consumerIndex.lazySet(index + 1);
+        return (Runnable)task;
     }
 }

@@ -27,6 +27,11 @@ abstract public class Pool<T>{
     public final int max;
     /** The highest number of free objects. Can be reset any time. */
     public volatile int peak;
+    /**
+     * Whether {@link #poll()} and {@link #offer(Object)} stops or waits when a slot is in mid-writing/reading.
+     * So, if this happen, pooling will make a new object and offering will refuse the object.
+     */
+    public volatile boolean relaxed = true;
 
     /** Creates a pool with a maximum capacity of {@code 2048} objects. */
     public Pool(){
@@ -69,8 +74,10 @@ abstract public class Pool<T>{
             long pos = head.get();
             int i = (int)pos & mask;
             long dif = sequences.get(i) - (pos + 1);
-            if(dif < 0) return null; // Pool empty or slot in mid-writing, cut
-            else if(dif == 0 && head.compareAndSet(pos, pos + 1)){
+            if(dif < 0){ // Pool empty or slot in mid-writing
+                if(relaxed || tail.get() == pos) return null;
+                Thread.yield();
+            }else if(dif == 0 && head.compareAndSet(pos, pos + 1)){
                 T e = pool.get(i);
                 pool.lazySet(i, null); // Help GC
                 sequences.lazySet(i, pos + capacity); // Free for the next round
@@ -101,8 +108,10 @@ abstract public class Pool<T>{
             long pos = tail.get();
             int i = (int)pos & mask;
             long dif = sequences.get(i) - pos;
-            if(dif < 0) return false; // Pool full or slot in mid-reading, cut
-            else if(dif == 0 && tail.compareAndSet(pos, pos + 1)){
+            if(dif < 0){ // Pool full or slot in mid-reading
+                if(relaxed || pos - capacity >= head.get()) return false;
+                Thread.yield();
+            }else if(dif == 0 && tail.compareAndSet(pos, pos + 1)){
                 pool.lazySet(i, object); // Published by the sequence
                 sequences.lazySet(i, pos + 1);
                 peak = Math.max(peak, (int)(pos + 1 - head.get()));
@@ -153,7 +162,8 @@ abstract public class Pool<T>{
      * This can be an estimation if pool is highly used.
      */
     public int getFree(){
-      return (int)Mathf.clamp(tail.get() - head.get(), 0, capacity);
+      long h = head.get();
+      return (int)Mathf.clamp(tail.get() - h, 0, capacity);
     }
 
     /** Objects implementing this interface will have {@link #reset()} called when passed to {@link Pool#free(Object)}. */

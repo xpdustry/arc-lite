@@ -10,10 +10,12 @@ import java.util.concurrent.atomic.*;
 
 import static org.junit.Assert.*;
 
-public class PoolConcurrencyTest{
+public class PoolTest{
     static class Item{
         final AtomicBoolean used = new AtomicBoolean();
     }
+
+    static final int threads = 4;
 
     /**
      * Small capacity to stress the wrap-around of the ring.
@@ -21,13 +23,29 @@ public class PoolConcurrencyTest{
      */
     @Test(timeout = 60000)
     public void noDuplicateNoLivelock() throws Exception{
+        cycle(true, 0);
+        cycle(false, 0);
+    }
+
+    /** With more objects than threads, a strict pool is never seen empty or full, so it never allocates. */
+    @Test(timeout = 60000)
+    public void strictNeverAllocates() throws Exception{
+        assertEquals(threads + 1, cycle(false, threads + 1));
+    }
+
+    /** Each thread obtains and frees an object in a loop. Returns the number of created objects. */
+    static int cycle(boolean relaxed, int initial) throws Exception{
+        AtomicInteger created = new AtomicInteger();
         Pool<Item> pool = new Pool<Item>(8){
             @Override
             protected Item newObject(){
+                created.incrementAndGet();
                 return new Item();
             }
         };
-        int threads = 4, iterations = 200_000;
+        pool.relaxed = relaxed;
+        pool.fill(initial);
+        int iterations = 200_000;
         AtomicInteger duplicates = new AtomicInteger();
         ExecutorService executor = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
@@ -50,6 +68,7 @@ public class PoolConcurrencyTest{
         executor.shutdown();
         assertEquals("same object obtained by two threads", 0, duplicates.get());
         assertTrue(pool.getFree() <= pool.capacity);
+        return created.get();
     }
 
     @Test
