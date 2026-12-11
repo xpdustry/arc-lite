@@ -1,10 +1,12 @@
 package arc.util;
 
-import static org.fusesource.jansi.internal.Kernel32.*;
-
 import arc.struct.*;
+import arc.util.io.Streams;
 
-/** Note that these color codes will only work on linux or mac terminals. And the Windows Terminal app. */
+import java.io.Console;
+import java.lang.ProcessBuilder.Redirect;
+import java.util.regex.*;
+
 public class ColorCodes{
     public static String
     prefix = "&",
@@ -40,7 +42,7 @@ public class ColorCodes{
     public static final String[] codes, values;
 
     static{
-        if((OS.isWindows && !OS.hasEnv("WT_SESSION") && !install()) || OS.isAndroid){
+        if((OS.isWindows && !OS.hasEnv("WT_SESSION") && !enableVT100()) || OS.isAndroid){
             flush = reset = bold = underline = black = red = green = yellow = blue = purple = cyan = lightWhite
             = lightBlack = lightRed = lightGreen = lightYellow = lightBlue = lightMagenta = lightCyan
             = white = backDefault = backRed = backYellow = backBlue = backGreen = italic = "";
@@ -83,56 +85,53 @@ public class ColorCodes{
     }
 
     public static String apply(String text, boolean useColors){
-        if(text.indexOf(prefix) == -1) return text;
-        StringBuilder builder = new StringBuilder(text);
-        for(int i = 0; i < codes.length; i++)
-            Strings.replace(builder, prefix + codes[i], useColors ? values[i] : "");
-        return builder.toString();
+        String prefix = ColorCodes.prefix;
+        int index = text.indexOf(prefix);
+        if(index == -1) return text;
+
+        StringBuilder builder = new StringBuilder(text.length());
+        int last = 0;
+        for(; index != -1; index = text.indexOf(prefix, index)){
+            int start = index + prefix.length(), code = 0;
+            while(code < codes.length && !text.startsWith(codes[code], start)) code++;
+            if(code == codes.length){
+                index++;
+                continue;
+            }
+            builder.append(text, last, index);
+            if(useColors) builder.append(values[code]);
+            index = last = start + codes[code].length();
+        }
+        return builder.append(text, last, text.length()).toString();
     }
 
-    //////////
-    // https://github.com/xpdustry/ansi-enabler/blob/master/src/main/java/com/xpdustry/ansi/Ansi.java
+    private static boolean enableVT100(){
+        if (!OS.isWindows) return false;
+        Console console = System.console();
+        if(console == null) return false;
+        try{
+            // Java 22+ returns a console even when the streams are redirected
+            if(!(Boolean)Console.class.getMethod("isTerminal").invoke(console)) return false;
+        }catch(NoSuchMethodException ignored){ // continue
+        }catch(Exception e){
+            return false;
+        }
 
-    private static final int ENABLE_PROCESSED_OUTPUT = 0x0001,
-                             ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004;
-
-    private static boolean install(){
-        if (!jansiPresent()) return false;
-        if (enable()) return true;
-        // At this point we cannot use arc.util.Log
-        System.out.println("WARNING: Failed to enable ANSI colors: " + getLastError());
-        return false;
-    }
-
-    private static boolean jansiPresent(){
-        try {
-            Class.forName("org.fusesource.jansi.internal.Kernel32");
-            return true;
-        }catch(Throwable e) {
+        try{
+            // CMD enables VT100 by default but disables it for programs he starts, idk why...
+            Process process = new ProcessBuilder(System.getenv("SystemRoot") + "\\System32\\cmd.exe", "/d", "/c", "ver 1>&2")
+                .redirectInput(Redirect.INHERIT)
+                .redirectOutput(Redirect.INHERIT)
+                .start();
+            String version = Streams.copyString(process.getErrorStream());
+            process.waitFor();
+            // Exists since build 10586
+            Matcher matcher = Pattern.compile("(\\d+)\\.\\d+\\.(\\d+)").matcher(version);
+            return matcher.find()
+                && Integer.parseInt(matcher.group(1)) >= 10
+                && Integer.parseInt(matcher.group(2)) >= 10586;
+        }catch(Exception e){
             return false;
         }
     }
-
-    private static boolean enable(){
-        boolean output = enable(STD_OUTPUT_HANDLE);
-        enable(STD_ERROR_HANDLE); // Optional
-        return output;
-    }
-
-    private static boolean enable(final int hConsoleHandle){
-        final long console = GetStdHandle(hConsoleHandle);
-        final int[] mode = new int[1];
-        return GetConsoleMode(console, mode) != 0
-            && SetConsoleMode(console, mode[0] | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0;
-    }
-
-    private static String getLastError(){
-        final int errorCode = GetLastError();
-        final int bufferSize = 160;
-        final byte data[] = new byte[bufferSize];
-        FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM, 0, errorCode, 0, data, bufferSize, null);
-        return new String(data, java.nio.charset.StandardCharsets.UTF_16LE).trim();
-    }
-
-    //////////
 }

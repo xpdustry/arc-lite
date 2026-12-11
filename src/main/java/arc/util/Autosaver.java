@@ -27,12 +27,18 @@ import arc.func.Cons2;
 public class Autosaver {
   /** Called when a save fail. */
   public static Cons2<Saveable, Throwable> errorHandler;
+  /** Seconds between two saves. */
+  public static float interval = 1f;
 
-  /** Init the auto saver to run a save every seconds. */
+  /** Init the auto saver to run a save every {@link #interval} seconds. */
   public static void init(Application app) {
     app.addListener(new ApplicationListener() {
-      final Timekeeper rate = Timekeeper.ofSeconds(1);
-      public void update() { if (rate.poll()) save(); }
+      float diff = interval;
+      Timekeeper rate = Timekeeper.ofSeconds(interval);
+      public void update() {
+        if (interval != diff) rate = Timekeeper.ofSeconds(diff = interval);
+        if (rate.poll()) save();
+      }
       public void dispose() { forceSave(); }
     });
   }

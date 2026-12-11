@@ -20,15 +20,6 @@ And you can use the API the same way as Arc. The main package is ``arc``.
 
 ----
 
-Optionally, to be able to use colors on Windows consoles *(e.g. the cmd)*, you'll need to include some libraries to your project dependencies:
-```gradle
-dependencies {
-  implementation "org.fusesource.jansi:jansi-native:1.1"
-  implementation "org.fusesource.jansi:jansi-native:1.1:windows32"
-  implementation "org.fusesource.jansi:jansi-native:1.1:windows64"
-}
-```
-
 It's also recommended to *"minimize"* your project using the [gradleup's shadow plugin](https://gradleup.com/shadow/getting-started/). <br>
 This will remove everything that is not used by your project, making it smaller.
 

@@ -13,10 +13,6 @@ repositories{
 
 dependencies{
     testImplementation 'junit:junit:4.11'
-    // Optional dependencies. See README
-    compileOnly 'org.fusesource.jansi:jansi-native:1.1'
-    compileOnly 'org.fusesource.jansi:jansi-native:1.1:windows32'
-    compileOnly 'org.fusesource.jansi:jansi-native:1.1:windows64'
 }
 
 compileJava{
