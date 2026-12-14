@@ -20,6 +20,7 @@ package arc.util;
 
 import java.io.BufferedWriter;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.io.Writer;
 import java.util.zip.InflaterInputStream;
 
@@ -144,6 +145,10 @@ public class JsonSettings implements Autosaver.Saveable {
 
   /** Loads all values. */
   public synchronized void load() {
+    // A save was interrupted after the old file was removed, but the temporary file is complete
+    Fi temp = file().sibling(file().name() + ".tmp");
+    if (!exists() && temp.exists()) temp.moveTo(file());
+
     RuntimeException error = null;
     if (exists()) {
       try {
@@ -236,12 +241,21 @@ public class JsonSettings implements Autosaver.Saveable {
   public synchronized void saveValues(Fi file) {
     // Written to a temporary file first, so a failure can't corrupt or remove the existing one
     Fi temp = file.sibling(file.name() + ".tmp");
+    boolean written = false;
     try {
       if (plainJson) writeJson(temp);
       else writeUBJson(temp);
+      // Force sync data to the disk before replacing the file
+      try (RandomAccessFile access = new RandomAccessFile(temp.file(), "rw")) {
+        access.getFD().sync();
+      }
+      written = true;
+      // A rename can't replace a file on Windows, the copy fallback isn't atomic
+      file.delete();
       temp.moveTo(file);
     } catch (Throwable e) {
-      if (temp.exists()) temp.delete();
+      // Once complete and without the file, the temporary one is the only copy of the values
+      if (temp.exists() && (!written || file.exists())) temp.delete();
       throw new RuntimeException("Error writing file: " + file, e);
     }
   }

@@ -2,7 +2,7 @@ package arc.graphics;
 
 import arc.math.*;
 import arc.math.geom.*;
-import arc.util.Strings;
+import arc.util.*;
 
 /**
  * A color class, holding the r, g, b and alpha component as floats in the range [0,1]. All methods perform clamping on the
@@ -160,8 +160,11 @@ public class Color{
      * @see Color#intToFloatColor(int)
      */
     public static float toFloatBits(float r, float g, float b, float a){
-        int color = ((int)(255 * a) << 24) | ((int)(255 * b) << 16) | ((int)(255 * g) << 8) | ((int)(255 * r));
-        return intToFloatColor(color);
+        return intToFloatColor(abgr(r, g, b, a));
+    }
+
+    public static int scale(float component, int max){
+        return (int)(Mathf.clamp(component) * max);
     }
 
     public static double toDoubleBits(float r, float g, float b, float a){
@@ -189,32 +192,36 @@ public class Color{
         return (a << 24) | (b << 16) | (g << 8) | r;
     }
 
+    public static int abgr(float r, float g, float b, float a){
+        return (scale(a, 255) << 24) | (scale(b, 255) << 16) | (scale(g, 255) << 8) | scale(r, 255);
+    }
+
     public static int alpha(float alpha){
-        return (int)(alpha * 255.0f);
+        return scale(alpha, 255);
     }
 
     public static int luminanceAlpha(float luminance, float alpha){
-        return ((int)(luminance * 255.0f) << 8) | (int)(alpha * 255);
+        return (scale(luminance, 255) << 8) | scale(alpha, 255);
     }
 
     public static int rgb565(float r, float g, float b){
-        return ((int)(r * 31) << 11) | ((int)(g * 63) << 5) | (int)(b * 31);
+        return (scale(r, 31) << 11) | (scale(g, 63) << 5) | scale(b, 31);
     }
 
     public static int rgba4444(float r, float g, float b, float a){
-        return ((int)(r * 15) << 12) | ((int)(g * 15) << 8) | ((int)(b * 15) << 4) | (int)(a * 15);
+        return (scale(r, 15) << 12) | (scale(g, 15) << 8) | (scale(b, 15) << 4) | scale(a, 15);
     }
 
     public static int rgb888(float r, float g, float b){
-        return ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
+        return (scale(r, 255) << 16) | (scale(g, 255) << 8) | scale(b, 255);
     }
 
     public static int rgba8888(float r, float g, float b, float a){
-        return ((int)(r * 255) << 24) | ((int)(g * 255) << 16) | ((int)(b * 255) << 8) | (int)(a * 255);
+        return (scale(r, 255) << 24) | (scale(g, 255) << 16) | (scale(b, 255) << 8) | scale(a, 255);
     }
 
     public static int argb8888(float a, float r, float g, float b){
-        return ((int)(a * 255) << 24) | ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
+        return (scale(a, 255) << 24) | (scale(r, 255) << 16) | (scale(g, 255) << 8) | scale(b, 255);
     }
 
     /** @return 4 0-255 RGBA components packed into an int. */
@@ -223,23 +230,23 @@ public class Color{
     }
 
     public int rgb565(){
-        return ((int)(r * 31) << 11) | ((int)(g * 63) << 5) | (int)(b * 31);
+        return rgb565(r, g, b);
     }
 
     public int rgba4444(){
-        return ((int)(r * 15) << 12) | ((int)(g * 15) << 8) | ((int)(b * 15) << 4) | (int)(a * 15);
+        return rgba4444(r, g, b, a);
     }
 
     public int rgb888(){
-        return ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
+        return rgb888(r, g, b);
     }
 
     public int rgba8888(){
-        return ((int)(r * 255) << 24) | ((int)(g * 255) << 16) | ((int)(b * 255) << 8) | (int)(a * 255);
+        return rgba8888(r, g, b, a);
     }
 
     public int argb8888(){
-        return ((int)(a * 255) << 24) | ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
+        return argb8888(a, r, g, b);
     }
 
     /**
@@ -750,8 +757,7 @@ public class Color{
      * @return the packed color as a 32-bit float
      */
     public float toFloatBits(){
-        int color = ((int)(255 * a) << 24) | ((int)(255 * b) << 16) | ((int)(255 * g) << 8) | ((int)(255 * r));
-        return intToFloatColor(color);
+        return toFloatBits(r, g, b, a);
     }
 
     public double toDoubleBits(){
@@ -763,7 +769,7 @@ public class Color{
      * @return the packed color as a 32-bit int.
      */
     public int abgr(){
-        return ((int)(255 * a) << 24) | ((int)(255 * b) << 16) | ((int)(255 * g) << 8) | ((int)(255 * r));
+        return abgr(r, g, b, a);
     }
 
     /** Returns the color encoded as hex string with the format RRGGBBAA. */
@@ -774,7 +780,7 @@ public class Color{
     }
 
     public void toString(StringBuilder builder){
-        Strings.hex(builder, ((int)(255 * r) << 24) | ((int)(255 * g) << 16) | ((int)(255 * b) << 8) | ((int)(255 * a)), 8);
+        Strings.hex(builder, rgba8888(), 8);
     }
 
     /**

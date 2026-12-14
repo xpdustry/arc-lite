@@ -1,8 +1,8 @@
 package arc.util;
 
 import arc.*;
-import arc.struct.*;
 import arc.func.*;
+import arc.struct.*;
 import arc.util.Timer.*;
 import arc.util.pooling.Pool.*;
 import arc.util.pooling.*;
@@ -55,7 +55,7 @@ public class Time{
         if(marks.size == 0){
             return -1;
         }else{
-            return timeSinceNanos(marks.pop()) / (float)nanosPerMilli;
+            return sinceNanos(marks.pop()) / (float)nanosPerMilli;
         }
     }
 
@@ -167,7 +167,7 @@ public class Time{
     }
 
     /**
-     * Get the time in nanos passed since a previous time
+     * Get the time in millis passed since a previous time in nanos
      * @param prevTime must be nanoseconds
      * @return time passed since prevTime in milliseconds
      */

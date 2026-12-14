@@ -151,18 +151,12 @@ public class Fi implements Comparable<Fi>{
 
     /** Returns the file extension (without the dot) or an empty string if the file name doesn't contain a dot. */
     public String extension(){
-        String name = file.getName();
-        int dotIndex = name.lastIndexOf('.');
-        if(dotIndex == -1) return "";
-        return name.substring(dotIndex + 1);
+        return Strings.getFileExtension(file.getName());
     }
 
     /** @return the name of the file, without parent paths or the extension. */
     public String nameWithoutExtension(){
-        String name = file.getName();
-        int dotIndex = name.lastIndexOf('.');
-        if(dotIndex == -1) return name;
-        return name.substring(0, dotIndex);
+        return Strings.getFileNameWithoutExtension(file.getName());
     }
 
     /**

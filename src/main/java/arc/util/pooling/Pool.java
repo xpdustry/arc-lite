@@ -46,14 +46,14 @@ abstract public class Pool<T>{
     /** @param capacity The maximum pool capacity. Rounded up to a power of two. */
     @SuppressWarnings("deprecation")
     public Pool(int capacity){
-      this.capacity = capacity <= 1 ? 1 : Integer.highestOneBit(capacity - 1) << 1;
-      this.max = this.capacity;
-      this.mask = this.capacity - 1;
-      this.head = new AtomicLong();
-      this.tail = new AtomicLong();
-      this.pool = new AtomicReferenceArray<>(this.capacity);
-      this.sequences = new AtomicLongArray(this.capacity);
-      for(int i = 0; i < this.capacity; i++) this.sequences.set(i, i);
+        this.capacity = capacity <= 1 ? 1 : Integer.highestOneBit(capacity - 1) << 1;
+        this.max = this.capacity;
+        this.mask = this.capacity - 1;
+        this.head = new AtomicLong();
+        this.tail = new AtomicLong();
+        this.pool = new AtomicReferenceArray<>(this.capacity);
+        this.sequences = new AtomicLongArray(this.capacity);
+        for(int i = 0; i < this.capacity; i++) this.sequences.set(i, i);
     }
 
     abstract protected T newObject();

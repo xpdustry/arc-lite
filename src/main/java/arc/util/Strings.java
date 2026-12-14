@@ -179,10 +179,8 @@ public class Strings{
         StringBuilder build = new StringBuilder();
 
         while(e != null){
-            String name = e.getClass().toString().substring("class ".length()).replace("Exception", "");
-            if(name.indexOf('.') != -1){
-                name = name.substring(name.lastIndexOf('.') + 1);
-            }
+            String name = e.getClass().getName().replace("Exception", "");
+            name = name.substring(name.lastIndexOf('.') + 1);
 
             build.append("> ").append(name);
             if(e.getMessage() != null){
@@ -192,11 +190,11 @@ public class Strings{
 
             if(stacktrace){
                 for(StackTraceElement s : e.getStackTrace()){
-                    if(s.getClassName().contains("MethodAccessor") || s.getClassName().substring(s.getClassName().lastIndexOf(".") + 1).equals("Method")) continue;
-                    build.append("\n");
-
                     String className = s.getClassName();
-                    build.append(className.substring(className.lastIndexOf(".") + 1)).append(".").append(s.getMethodName()).append(": ").append(s.getLineNumber());
+                    int simpleName = className.lastIndexOf('.') + 1;
+                    if(className.contains("MethodAccessor") || (className.length() - simpleName == 6 && className.startsWith("Method", simpleName))) continue;
+                    build.append("\n");
+                    build.append(className, simpleName, className.length()).append(".").append(s.getMethodName()).append(": ").append(s.getLineNumber());
                 }
             }
 
@@ -332,7 +330,7 @@ public class Strings{
         }else out.append(text);
     }
 
-    static String stringify(Object o){
+    public static String stringify(Object o){
         if(o instanceof Object[]) return Arrays.deepToString((Object[])o);
         else if(o instanceof int[]) return Arrays.toString((int[])o);
         else if(o instanceof long[]) return Arrays.toString((long[])o);
@@ -444,7 +442,7 @@ public class Strings{
     }
 
     public static String animated(float time, int length, float scale, String replacement){
-        return new String(new char[Math.abs((int)(time / scale) % length)]).replace("\0", replacement);
+        return repeat(replacement, Math.abs((int)(time / scale) % length));
     }
 
     public static String kebabToCamel(String s){
@@ -552,7 +550,6 @@ public class Strings{
             }else{
                 space = true;
             }
-
         }
 
         return result.toString();
@@ -994,7 +991,6 @@ public class Strings{
         return true;
     }
 
-
     private static boolean isDigitsOnly(String part){
         for(int i = 0; i < part.length(); i++){
             if(!Character.isDigit(part.charAt(i))){
@@ -1079,7 +1075,9 @@ public class Strings{
     }
 
     /** @return whether the specified string mean true */
-    public static boolean isTrue(String str){ return isTrue(str, true); }
+    public static boolean isTrue(String str){
+        return isTrue(str, true);
+    }
 
     /** @return whether the specified string mean true */
     public static boolean isTrue(String str, boolean isValue){
@@ -1099,7 +1097,9 @@ public class Strings{
     }
 
     /** @return whether the specified string mean false */
-    public static boolean isFalse(String str){ return isFalse(str, true); }
+    public static boolean isFalse(String str){
+        return isFalse(str, true);
+    }
 
     /** @return whether the specified string mean false */
     public static boolean isFalse(String str, boolean isValue){
@@ -1217,7 +1217,6 @@ public class Strings{
         toSentence(builder, parts, StringBuilder::append, narrow ? " " : ", ", narrow ? " " : " and ");
         return builder.toString();
     }
-
 
     /**
      * Strips leading/trailing non-numeric, non-dot characters, normalizes a loose version string (e.g. "v1", "2.0", "alpha 2.0.0 release") into an array.

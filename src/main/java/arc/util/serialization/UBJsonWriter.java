@@ -89,18 +89,7 @@ public class UBJsonWriter implements Closeable, BaseJsonWriter{
     @Override
     public UBJsonWriter name(String name) throws IOException{
         if(current == null || current.array) throw new IllegalStateException("Current item must be an object.");
-        byte[] bytes = name.getBytes(Strings.utf8);
-        if(bytes.length <= Byte.MAX_VALUE){
-            out.writeByte('i');
-            out.writeByte(bytes.length);
-        }else if(bytes.length <= Short.MAX_VALUE){
-            out.writeByte('I');
-            out.writeShort(bytes.length);
-        }else{
-            out.writeByte('l');
-            out.writeInt(bytes.length);
-        }
-        out.write(bytes);
+        writeSized(name);
         named = true;
         return this;
     }
@@ -201,19 +190,8 @@ public class UBJsonWriter implements Closeable, BaseJsonWriter{
      */
     public UBJsonWriter value(String value) throws IOException{
         checkName();
-        byte[] bytes = value.getBytes(Strings.utf8);
         out.writeByte('S');
-        if(bytes.length <= Byte.MAX_VALUE){
-            out.writeByte('i');
-            out.writeByte(bytes.length);
-        }else if(bytes.length <= Short.MAX_VALUE){
-            out.writeByte('I');
-            out.writeShort(bytes.length);
-        }else{
-            out.writeByte('l');
-            out.writeInt(bytes.length);
-        }
-        out.write(bytes);
+        writeSized(value);
         return this;
     }
 
@@ -368,19 +346,8 @@ public class UBJsonWriter implements Closeable, BaseJsonWriter{
         out.writeByte('S');
         out.writeByte('#');
         value(values.length);
-        for(int i = 0, n = values.length; i < n; i++){
-            byte[] bytes = values[i].getBytes(Strings.utf8);
-            if(bytes.length <= Byte.MAX_VALUE){
-                out.writeByte('i');
-                out.writeByte(bytes.length);
-            }else if(bytes.length <= Short.MAX_VALUE){
-                out.writeByte('I');
-                out.writeShort(bytes.length);
-            }else{
-                out.writeByte('l');
-                out.writeInt(bytes.length);
-            }
-            out.write(bytes);
+        for(String value : values){
+            writeSized(value);
         }
         pop(true);
         return this;
@@ -639,6 +606,21 @@ public class UBJsonWriter implements Closeable, BaseJsonWriter{
      */
     public UBJsonWriter set(String name) throws IOException{
         return name(name).value();
+    }
+
+    private void writeSized(String string) throws IOException{
+        byte[] bytes = string.getBytes(Strings.utf8);
+        if(bytes.length <= Byte.MAX_VALUE){
+            out.writeByte('i');
+            out.writeByte(bytes.length);
+        }else if(bytes.length <= Short.MAX_VALUE){
+            out.writeByte('I');
+            out.writeShort(bytes.length);
+        }else{
+            out.writeByte('l');
+            out.writeInt(bytes.length);
+        }
+        out.write(bytes);
     }
 
     private void checkName(){

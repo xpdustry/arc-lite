@@ -57,22 +57,22 @@ public class Logger{
      * Commonly the first topic is a main and second is a thing related. {@code null} if no topics.
      * @return a copy of topics.
      */
-    public String[] getTopics() {
+    public String[] getTopics(){
         return topics == null ? null : topics.clone();
     }
 
     /** Ignores if topic is empty and trim spaces. */
-    public void addTopic(String topic) {
-        if (topic == null || (topic = topic.trim()).isEmpty()) return;
-        topics = topics == null ? new String[] {topic} : Structs.add(topics, topic);
+    public void addTopic(String topic){
+        if(topic == null || (topic = topic.trim()).isEmpty()) return;
+        topics = topics == null ? new String[]{topic} : Structs.add(topics, topic);
         Arrays.fill(formattedTopics, null);
     }
 
     /** Ignores empty topics and trim spaces. {@code null} removes all topics. */
-    public void setTopics(String[] topics) {
+    public void setTopics(String[] topics){
         this.topics = null;
         Arrays.fill(formattedTopics, null);
-        if (topics != null) Structs.each(this::addTopic, topics);
+        if(topics != null) Structs.each(this::addTopic, topics);
     }
 
     public void log(LogLevel level, String text, Throwable th, Object... args){

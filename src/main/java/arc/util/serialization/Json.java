@@ -1200,7 +1200,7 @@ public class Json{
         return readPrimitive(type, jsonData);
     }
 
-    protected <T> T readPrimitive(Class<T> type, JsonValue jsonData){
+    public <T> T readPrimitive(Class<T> type, JsonValue jsonData){
         Class<?> boxed = type == Object.class ? null : Reflect.box(type);
 
         if(jsonData.isNumber()){
@@ -1305,7 +1305,7 @@ public class Json{
         return convertToString(object, null);
     }
 
-    protected String convertToString(Object object, Class knownType){
+    public String convertToString(Object object, Class knownType){
         if(object == null) return String.valueOf(object);
         Serializer serializer = findSerializer(findActualType(object.getClass()));
         if(serializer != null) return serializer.toKey(this, object, findActualType(knownType));
@@ -1314,7 +1314,7 @@ public class Json{
         return String.valueOf(object);
     }
 
-    protected <T> T convertFromString(String value, Class type){
+    public <T> T convertFromString(String value, Class type){
         if(value == null) return null;
         if(type == null || type == String.class || type == CharSequence.class || type == Object.class) return (T)value;
         Serializer serializer = findSerializer(type);
@@ -1323,7 +1323,7 @@ public class Json{
     }
 
     /** @return whether the child is the type field, which must be ignored when reading a map. */
-    protected boolean isTypeField(JsonValue child){
+    public boolean isTypeField(JsonValue child){
         return isTypeNameSet() && typeName.equals(child.name);
     }
 

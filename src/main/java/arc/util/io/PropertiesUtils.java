@@ -25,6 +25,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.util.Arrays;
 import java.util.Date;
 
 /**
@@ -69,9 +70,7 @@ public final class PropertiesUtils{
                 nextChar = (char)intVal;
 
                 if(offset == buf.length){
-                    char[] newBuf = new char[buf.length * 2];
-                    System.arraycopy(buf, 0, newBuf, 0, offset);
-                    buf = newBuf;
+                    buf = Arrays.copyOf(buf, buf.length * 2);
                 }
                 if(mode == UNICODE){
                     int digit = Character.digit(nextChar, 16);

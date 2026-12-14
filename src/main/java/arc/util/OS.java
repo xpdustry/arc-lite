@@ -2,6 +2,7 @@ package arc.util;
 
 import arc.*;
 import arc.files.*;
+import arc.func.*;
 
 import java.io.*;
 
@@ -84,24 +85,11 @@ public class OS{
         return "C:\\Windows\\TEMP";
     }
 
-    /** Executes, returns the result output string with the err output optionally tacked on. */
+    /** Executes, returns the result output string with the err output optionally mixed in. */
     public static String exec(boolean logErr, String... args){
         try{
-            Process process = Runtime.getRuntime().exec(args);
-            BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream(), Strings.utf8));
             StringBuilder result = new StringBuilder();
-            String line;
-            while((line = in.readLine()) != null){
-                result.append(line).append("\n");
-            }
-
-            if(logErr){
-                BufferedReader inerr = new BufferedReader(new InputStreamReader(process.getErrorStream(), Strings.utf8));
-                while((line = inerr.readLine()) != null){
-                    result.append(line).append("\n");
-                }
-            }
-
+            readLines(start(args, logErr).getInputStream(), line -> result.append(line).append('\n'));
             //trim trailing newline
             if(result.length() > 0 && result.charAt(result.length() - 1) == '\n') result.setLength(result.length() - 1);
             return result.toString();
@@ -116,26 +104,34 @@ public class OS{
     }
 
     public static boolean execSafe(String command){
-        try(BufferedReader in = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(command).getInputStream(), Strings.utf8))){
-            String line;
-            while((line = in.readLine()) != null){
-                System.out.println(line);
-            }
+        return execSafe(command.trim().split("\\s+"));
+    }
+
+    public static boolean execSafe(String... command){
+        try{
+            readLines(start(command, false).getInputStream(), System.out::println);
             return true;
         }catch(Throwable t){
             return false;
         }
     }
 
-    public static boolean execSafe(String... command){
-        try(BufferedReader in = new BufferedReader(new InputStreamReader(Runtime.getRuntime().exec(command).getInputStream(), Strings.utf8))){
+
+    private static Process start(String[] args, boolean keepErrors) throws IOException{
+        ProcessBuilder builder = new ProcessBuilder(args);
+        if(keepErrors) builder.redirectErrorStream(true);
+        //what Redirect.DISCARD does, which needs Java 9
+        else builder.redirectError(new File(isWindows ? "NUL" : "/dev/null"));
+        Process process = builder.start();
+        //nothing is written to the process; close its input now to avoid deadlock with streams
+        process.getOutputStream().close();
+        return process;
+    }
+
+    private static void readLines(InputStream stream, Cons<String> cons) throws IOException{
+        try(BufferedReader reader = new BufferedReader(new InputStreamReader(stream, Strings.utf8))){
             String line;
-            while((line = in.readLine()) != null){
-                System.out.println(line);
-            }
-            return true;
-        }catch(Throwable t){
-            return false;
+            while((line = reader.readLine()) != null) cons.get(line);
         }
     }
 

@@ -82,12 +82,7 @@ public class Timer{
      * @see #scheduleTask(Task, float)
      */
     public static Task schedule(Runnable task, float delaySeconds){
-        return instance().scheduleTask(new Task(){
-            @Override
-            public void run(){
-                task.run();
-            }
-        }, delaySeconds);
+        return instance().scheduleTask(toTask(task), delaySeconds);
     }
 
     /**
@@ -95,12 +90,7 @@ public class Timer{
      * @see #scheduleTask(Task, float, float)
      */
     public static Task schedule(Runnable task, float delaySeconds, float intervalSeconds){
-        return instance().scheduleTask(new Task(){
-            @Override
-            public void run(){
-                task.run();
-            }
-        }, delaySeconds, intervalSeconds);
+        return instance().scheduleTask(toTask(task), delaySeconds, intervalSeconds);
     }
 
     /**
@@ -108,12 +98,16 @@ public class Timer{
      * @see #scheduleTask(Task, float, float, int)
      */
     public static Task schedule(Runnable task, float delaySeconds, float intervalSeconds, int repeatCount){
-        return instance().scheduleTask(new Task(){
+        return instance().scheduleTask(toTask(task), delaySeconds, intervalSeconds, repeatCount);
+    }
+
+    public static Task toTask(Runnable runnable){
+        return new Task(){
             @Override
             public void run(){
-                task.run();
+                runnable.run();
             }
-        }, delaySeconds, intervalSeconds, repeatCount);
+        };
     }
 
     /** Schedules a task to occur once as soon as possible, but not sooner than the start of the next frame. */

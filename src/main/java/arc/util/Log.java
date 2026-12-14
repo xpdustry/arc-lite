@@ -19,7 +19,7 @@ public class Log{
     public static void debug(String text, Object... args){
         log(LogLevel.debug, text, args);
     }
-    
+
     public static void debug(Object object){
         debug(String.valueOf(object), empty);
     }
@@ -100,11 +100,10 @@ public class Log{
     public interface LogFormatter{
         String format(String text, boolean useColors, Object... args);
     }
-    
+
     public interface LogHandler{
         void log(LogLevel level, String text);
     }
-    
 
     public static class DefaultLogFormatter implements LogFormatter{
         @Override

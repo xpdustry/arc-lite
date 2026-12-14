@@ -10,7 +10,7 @@ import java.util.*;
 public class Structs{
     private static final Boolf<?> always = o -> true;
 
-    public static boolean notNull(Object o) {
+    public static boolean notNull(Object o){
         return o != null;
     }
 
@@ -18,17 +18,17 @@ public class Structs{
         return (a == b) || (a != null && a.equals(b));
     }
 
-    public static int hash(Object o) {
+    public static int hash(Object o){
         return o == null ? 0 : o.hashCode();
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> T self(Object o) {
+    public static <T> T self(Object o){
         return (T)o;
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> Boolf<T> always() {
+    public static <T> Boolf<T> always(){
         return (Boolf<T>)always;
     }
 
@@ -71,6 +71,7 @@ public class Structs{
         }
     }
 
+    /** @return a copy of the array without the values that match this predicate. */
     public static <T> T[] filter(T[] array, Boolf<T> removal){
         T[] temp = Reflect.newArray(array, array.length);
         int i = 0;
@@ -93,6 +94,7 @@ public class Structs{
         return out.toArray();
     }
 
+    /** @return a view of the values that match this predicate. */
     public static <T> Iterable<T> selectView(T[] array, Boolf<T> predicate){
         return () -> new Iterator<T>(){
             int index, nextIndex = -1;
@@ -120,6 +122,7 @@ public class Structs{
         };
     }
 
+    /** @return a view of the values that match this predicate. */
     public static <T> Iterable<T> selectView(Iterable<T> array, Boolf<T> predicate){
         return () -> new Iterator<T>(){
             final Iterator<T> it = array.iterator();
@@ -192,6 +195,38 @@ public class Structs{
             if(!value.get(t)) return false;
         }
         return true;
+    }
+
+    public static <T> float sumf(Iterable<T> array, Floatf<T> summer){
+        float sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
+    public static <T> float sumf(T[] array, Floatf<T> summer){
+        float sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
+    public static <T> int sum(Iterable<T> array, Intf<T> summer){
+        int sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
+    }
+
+    public static <T> int sum(T[] array, Intf<T> summer){
+        int sum = 0;
+        for(T t : array){
+            sum += summer.get(t);
+        }
+        return sum;
     }
 
     public static <T> int max(Iterable<T> array, Intf<T> intifier){
@@ -329,7 +364,7 @@ public class Structs{
         if(tail > 0) System.arraycopy(array, index, next, index + 1, tail);
         next[index] = item;
         return next;
-   }
+    }
 
     public static <T> void swap(T[] array, int a, int b){
         T temp = array[a];
@@ -383,9 +418,10 @@ public class Structs{
         }
     }
 
-    /** Alias of {@link #forEach}. */
     public static <T> void each(Iterable<T> i, Cons<T> cons){
-        forEach(i, cons);
+        for(T t : i){
+            cons.get(t);
+        }
     }
 
     public static <T> void each(Iterable<T> i, Boolf<T> pred, Cons<T> cons){
@@ -394,10 +430,10 @@ public class Structs{
         }
     }
 
+    /** @deprecated use {@link #each(Iterable, Cons)} instead. */
+    @Deprecated
     public static <T> void forEach(Iterable<T> i, Cons<T> cons){
-        for(T t : i){
-            cons.get(t);
-        }
+        each(i, cons);
     }
 
     public static <T> T findMin(T[] arr, Comparator<T> comp){

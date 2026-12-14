@@ -253,12 +253,13 @@ public final class Mathf{
 
     /** Returns a random number between 0 (inclusive) and the specified value (inclusive). */
     public static long random(long range){
-        return (long)(rand.nextDouble() * range);
+        //check overflow
+        return range == Long.MAX_VALUE ? rand.nextLong() >>> 1 : rand.nextLong(range + 1);
     }
 
     /** Returns a random number between start (inclusive) and end (inclusive). */
     public static long random(long start, long end){
-        return start + (long)(rand.nextDouble() * (end - start));
+        return start + random(end - start);
     }
 
     /** Returns a random boolean value. */
@@ -453,8 +454,9 @@ public final class Mathf{
      * @return the interpolated angle in the range [0, 360[
      */
     public static float slerp(float fromDegrees, float toDegrees, float progress){
-        float delta = ((toDegrees - fromDegrees + 360 + 180) % 360) - 180;
-        return (fromDegrees + delta * progress + 360) % 360;
+        float delta = ((toDegrees - fromDegrees) % 360 + 360 + 180) % 360 - 180;
+        float result = (fromDegrees + delta * progress + 360) % 360;
+        return result < 0 ? result + 360 : result;
     }
 
     public static float slerpDelta(float fromDegrees, float toDegrees, float progress){

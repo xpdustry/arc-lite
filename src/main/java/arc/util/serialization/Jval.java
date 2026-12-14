@@ -1,5 +1,6 @@
 package arc.util.serialization;
 
+import arc.files.*;
 import arc.struct.*;
 import arc.util.*;
 
@@ -12,7 +13,8 @@ public class Jval{
     public static final Jval
         TRUE = new Jval(true),
         FALSE = new Jval(false),
-        NULL = new Jval(null);
+        NULL = new Jval(null),
+        ZERO = new Jval(0);
 
     /** Internal value. May be a string, number, boolean, JsonArray, JsonMap or null. */
     private @Nullable Object value;
@@ -128,6 +130,19 @@ public class Jval{
     public static Jval valueOf(double value){ return new Jval(value); }
     public static Jval valueOf(String string){ return string == null ? NULL : new Jval(string); }
     public static Jval valueOf(boolean value){ return value ? TRUE : FALSE; }
+
+    /** Generic maker. */
+    public static Jval valueOf(Object value){
+        if(value == null) return NULL;
+        if(value instanceof Jval) return (Jval)value;
+        if(value instanceof Float) return valueOf((float)(Float)value);
+        if(value instanceof Double) return valueOf((double)(Double)value);
+        if(value instanceof Integer || value instanceof Short || value instanceof Byte) return valueOf(((Number)value).intValue());
+        if(value instanceof Number) return valueOf(((Number)value).longValue());
+        if(value instanceof Boolean) return valueOf((boolean)(Boolean)value);
+        if(value instanceof String || value instanceof Character) return valueOf(value.toString());
+        throw new IllegalArgumentException("Invalid object type: " + value.getClass().getName());
+    }
 
     public boolean isObject(){ return value instanceof JsonMap; }
     public boolean isArray(){ return value instanceof JsonArray; }
@@ -356,6 +371,15 @@ public class Jval{
                 break;
         }
         buffer.flush();
+    }
+
+    /** Writes the JSON/Hjson representation of this value to the file, using the given formatting. */
+    public void writeTo(Fi file, Jformat format){
+        try(Writer writer = file.writer(false)){
+            writeTo(writer, format);
+        }catch(IOException e){
+            throw new ArcRuntimeException("Error writing file: " + file, e);
+        }
     }
 
     /** Returns the JSON string for this value in its minimal form, without any additional whitespace.*/

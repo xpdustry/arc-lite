@@ -156,9 +156,7 @@ public class Vec2 implements Vector<Vec2>, Position{
     }
 
     public Vec2 add(Vec2 vec, float scl){
-        this.x += vec.x * scl;
-        this.y += vec.y * scl;
-        return this;
+        return mulAdd(vec, scl);
     }
 
     /**
@@ -553,18 +551,11 @@ public class Vec2 implements Vector<Vec2>, Position{
     }
 
     public Vec2 lerpDelta(Position target, float alpha){
-        alpha = Mathf.clamp(alpha * Time.delta);
-        final float invAlpha = 1.0f - alpha;
-        this.x = (x * invAlpha) + (target.getX() * alpha);
-        this.y = (y * invAlpha) + (target.getY() * alpha);
-        return this;
+        return lerpDelta(target.getX(), target.getY(), alpha);
     }
 
     public Vec2 lerp(Position target, float alpha){
-        final float invAlpha = 1.0f - alpha;
-        this.x = (x * invAlpha) + (target.getX() * alpha);
-        this.y = (y * invAlpha) + (target.getY() * alpha);
-        return this;
+        return lerp(target.getX(), target.getY(), alpha);
     }
 
     public Vec2 lerp(float tx, float ty, float alpha){
@@ -576,10 +567,7 @@ public class Vec2 implements Vector<Vec2>, Position{
 
     @Override
     public Vec2 lerp(Vec2 target, float alpha){
-        final float invAlpha = 1.0f - alpha;
-        this.x = (x * invAlpha) + (target.x * alpha);
-        this.y = (y * invAlpha) + (target.y * alpha);
-        return this;
+        return lerp(target.x, target.y, alpha);
     }
 
     @Override
@@ -619,9 +607,7 @@ public class Vec2 implements Vector<Vec2>, Position{
 
     @Override
     public boolean epsilonEquals(Vec2 other, float epsilon){
-        if(other == null) return false;
-        if(Math.abs(other.x - x) > epsilon) return false;
-        return !(Math.abs(other.y - y) > epsilon);
+        return other != null && epsilonEquals(other.x, other.y, epsilon);
     }
 
     /**
