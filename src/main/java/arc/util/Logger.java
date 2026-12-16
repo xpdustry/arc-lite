@@ -115,10 +115,11 @@ public class Logger{
     }
 
     public static class DefaultLoggerHandler implements LoggerHandler{
+        /** {@code null} to use {@link Log#logger}. */
         public LogHandler delegate;
 
         public DefaultLoggerHandler(){
-            this(Log.logger);
+            this(null);
         }
 
         public DefaultLoggerHandler(LogHandler delegate){
@@ -137,24 +138,23 @@ public class Logger{
                 if(th != null) text += ": " + Strings.getStackTrace(th);
             }else if(th != null) text = Strings.getStackTrace(th);
 
-            //synchronized(delegate){
-                int l = level.ordinal();
-                String tag = context == null || context.topics == null || context.topicFormatter == null ? "" :
-                    context.formattedTopics[l] != null ? context.formattedTopics[l] :
-                    (context.formattedTopics[l] = format(context, context.topicFormatter.format(context, level, context.topics), empty));
+            LogHandler delegate = this.delegate != null ? this.delegate : Log.logger;
+            int l = level.ordinal();
+            String tag = context == null || context.topics == null || context.topicFormatter == null ? "" :
+                context.formattedTopics[l] != null ? context.formattedTopics[l] :
+                (context.formattedTopics[l] = format(context, context.topicFormatter.format(context, level, context.topics), empty));
 
-                if(text == null || text.isEmpty()){
-                    delegate.log(level, tag);
-                    return;
-                }
+            if(text == null || text.isEmpty()){
+                delegate.log(level, tag);
+                return;
+            }
 
-                int i = 0, nl;
-                while((nl = text.indexOf('\n', i)) != -1){
-                    delegate.log(level, tag + text.substring(i, nl));
-                    i = nl + 1;
-                }
-                delegate.log(level, tag + (i == 0 ? text : text.substring(i)));
-            //}
+            int i = 0, nl;
+            while((nl = text.indexOf('\n', i)) != -1){
+                delegate.log(level, tag + text.substring(i, nl));
+                i = nl + 1;
+            }
+            delegate.log(level, tag + (i == 0 ? text : text.substring(i)));
         }
     }
 

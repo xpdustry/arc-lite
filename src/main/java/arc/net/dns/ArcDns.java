@@ -10,6 +10,7 @@ import java.io.*;
 import java.net.*;
 
 public final class ArcDns{
+    static final Logger logger = new Logger("DNS");
 
     /** Default dns server port. */
     public static final int dnsResolverPort = 53;
@@ -65,13 +66,13 @@ public final class ArcDns{
                     break;
                 }
             }catch(Exception e){
-                Log.warn("[DNS] Failed to initialize provider: @", e);
+                logger.warn("Failed to initialize provider: @", e);
             }
         }
 
         // Add localhost as nameserver if no suitable nameserver provider found
         if(!found) nameservers.add(new InetSocketAddress(InetAddress.getLoopbackAddress(), dnsResolverPort));
-        nameservers.each(server -> Log.debug("[DNS] Added @ to nameservers", server));
+        nameservers.each(server -> logger.debug("Added @ to nameservers", server));
     }
 
     /**

@@ -24,6 +24,7 @@ public class Log{
         debug(String.valueOf(object), empty);
     }
 
+    @Deprecated
     public static void infoList(Object... args){
         if(level.ordinal() > LogLevel.info.ordinal()) return;
         StringBuilder build = new StringBuilder();
@@ -31,6 +32,7 @@ public class Log{
         info(build.toString());
     }
 
+    @Deprecated
     public static void infoTag(String tag, String text){
         log(LogLevel.info, "[" + tag + "] " + text);
     }
@@ -47,6 +49,7 @@ public class Log{
         log(LogLevel.warn, text, args);
     }
 
+    @Deprecated
     public static void errTag(String tag, String text){
         log(LogLevel.err, "[" + tag + "] " + text);
     }

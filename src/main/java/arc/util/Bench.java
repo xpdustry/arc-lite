@@ -3,6 +3,8 @@ package arc.util;
 import arc.struct.*;
 
 public class Bench{
+    private static final Logger logger = new Logger("PERF");
+
     private static long totalStart;
     private static String lastName;
     private static ObjectMap<String, Long> times = new ObjectMap<>();
@@ -23,9 +25,9 @@ public class Bench{
         long total = Time.sinceMillis(totalStart);
 
         times.each((name, time) -> {
-            Log.info("[PERF] @: @ms (@%)", name, time, (int)((float)time / total * 100));
+            logger.info("@: @ms (@%)", name, time, (int)((float)time / total * 100));
         });
-        Log.info("[PERF] TOTAL: @ms", total);
+        logger.info("TOTAL: @ms", total);
     }
 
     private static void endi(){

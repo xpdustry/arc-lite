@@ -29,6 +29,7 @@ public interface Application extends Disposable{
     /** Call this before update() in each backend. */
     default void defaultUpdate(){
         if(Core.settings != null && Core.settings.isAutosaved()) Core.settings.save();
+        Autosaver.update();
         Time.updateGlobal();
     }
 
@@ -135,9 +136,8 @@ public interface Application extends Disposable{
     @Override
     default void dispose(){
         //flush any changes to settings upon dispose
-        if(Core.settings != null){
-            Core.settings.save();
-        }
+        if(Core.settings != null) Core.settings.save();
+        Autosaver.forceSave();
     }
 
     /**

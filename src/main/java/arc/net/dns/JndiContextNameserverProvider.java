@@ -73,7 +73,7 @@ public final class JndiContextNameserverProvider implements NameserverProvider{
 
                         result.add(new InetSocketAddress(host, port));
                     }catch(URISyntaxException e){
-                        Log.debug("[DNS] Could not parse @ as a dns server, ignoring: @", server, e);
+                        ArcDns.logger.debug("Could not parse @ as a dns server, ignoring: @", server, e);
                     }
                 }
             }

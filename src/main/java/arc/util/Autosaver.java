@@ -29,18 +29,13 @@ public class Autosaver {
   public static Cons2<Saveable, Throwable> errorHandler;
   /** Seconds between two saves. */
   public static float interval = 1f;
+  private static float lastInterval = interval;
+  private static Timekeeper rate = Timekeeper.ofSeconds(interval);
 
-  /** Init the auto saver to run a save every {@link #interval} seconds. */
-  public static void init(Application app) {
-    app.addListener(new ApplicationListener() {
-      float diff = interval;
-      Timekeeper rate = Timekeeper.ofSeconds(interval);
-      public void update() {
-        if (interval != diff) rate = Timekeeper.ofSeconds(diff = interval);
-        if (rate.poll()) save();
-      }
-      public void dispose() { forceSave(); }
-    });
+  /** Saves the modified things every {@link #interval} seconds. Called each frame by {@link Application#defaultUpdate()}. */
+  public static void update() {
+    if (interval != lastInterval) rate = Timekeeper.ofSeconds(lastInterval = interval);
+    if (rate.poll()) save();
   }
 
   /** Adds to the {@code normal} priority. */
